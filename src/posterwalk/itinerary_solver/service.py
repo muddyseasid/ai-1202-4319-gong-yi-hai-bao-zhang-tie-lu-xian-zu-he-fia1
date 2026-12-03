@@ -2,7 +2,7 @@ from dataclasses import dataclass, replace
 from math import isfinite
 
 from .contracts import Decision, PosterIntent
-from .solver_rules import evaluate, poster_size, verify_need, route_disposition
+from .solver_rules import continuation, evaluate, poster_size, verify_need, route_disposition
 from ..primitives import Problem
 
 
@@ -20,7 +20,8 @@ def decide(retrieval, live, frame, intent):
         raise Problem('POLICY_VERSION_CHANGED', status=409)
     requirements = PosterIntent.read(intent.facts)
     verify_need(requirements)
-    evaluated = evaluate(retrieval.hits, requirements, frame, live.states, intent)
+    progress = continuation(requirements, retrieval.roster, live.states)
+    evaluated = evaluate(retrieval.hits, requirements, frame, live.states, retrieval.roster, progress)
     evaluated = tuple(evaluated)
     expected = {hit.row['key'] for hit in retrieval.hits}
     seen = {entry.hit.row['key'] for entry in evaluated}
@@ -32,4 +33,5 @@ def decide(retrieval, live, frame, intent):
     allowed = tuple(replace(entry,details={**entry.details,**poster_size(entry.hit,requirements,frame)})
                     for entry in evaluated if entry.eligible)
     withheld = tuple(entry for entry in evaluated if not entry.eligible)
-    return ServiceResult(retrieval.edition, live.sequence, allowed, withheld, route_disposition(requirements,allowed,withheld))
+    return ServiceResult(retrieval.edition, live.sequence, allowed, withheld,
+                         route_disposition(requirements,allowed,withheld,progress))

@@ -22,6 +22,7 @@ class SearchTerms:
     rewrites: tuple[Span, ...]
     carried: bool
     facts: dict
+    continuation: tuple[str, ...] = ()
 
 
 def normalize_with_offsets(raw):

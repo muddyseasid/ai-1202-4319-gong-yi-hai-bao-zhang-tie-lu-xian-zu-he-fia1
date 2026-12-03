@@ -25,6 +25,28 @@
   ],
   "at": 1796176800,
   "before": [],
+  "continuation": {
+    "at": 1796176820,
+    "facts": {
+      "authorization": "community",
+      "essential": [
+        "square",
+        "market"
+      ],
+      "fit_cm": 35,
+      "max_minutes": 38,
+      "max_stops": 4,
+      "posted_stops": [
+        "desk-b"
+      ],
+      "reserved_stops": [
+        "desk-a"
+      ]
+    },
+    "limit": 6,
+    "query": "找 社区贴报",
+    "request": "replay-continuation"
+  },
   "delta": {
     "batch": "approved-correction",
     "rows": [
@@ -64,7 +86,14 @@
     ]
   },
   "expect": {
-    "baseline": "BOARD_IN_ITINERARY"
+    "baseline": "BOARD_IN_ITINERARY",
+    "continuation": {
+      "kept": "desk-a",
+      "posted": "desk-b",
+      "steps": [
+        "desk-a"
+      ]
+    }
   },
   "feed": {
     "batch": "initial-shipment",

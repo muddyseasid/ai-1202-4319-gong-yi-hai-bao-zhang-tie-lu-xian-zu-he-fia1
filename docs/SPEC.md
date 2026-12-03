@@ -32,8 +32,20 @@
 | `max_minutes` | 整数 | `38` |
 | `max_stops` | 整数 | `4` |
 | `essential` | 字符串数组 | `["square", "market"]` |
+| `posted_stops` | 字符串数组 | `["desk-b"]` |
+| `reserved_stops` | 字符串数组 | `["desk-a"]` |
 
 查询也接受 ` 张贴宽=值`，可直接提供 `fit_cm`。同一字段在两处给值时必须一致。
+
+## 续走路线
+
+小队已按原路线贴过若干站后，协调员仍从原 `POST /api/plan-walk` 查询下一段路线，在 `facts` 里用 `posted_stops` 申报已贴的栏、用 `reserved_stops` 申报已经约好的栏。返回的 `business_result.steps` 可直接派给小队，`business_checks.posting_authority.continuation` 汇总续走依据。
+
+- 已贴站不再出现在 `steps` 里，处置为 `POSTED_ALREADY`；它仍计入 `covered_by_posted`、`covered_neighborhoods`，并从 `max_minutes`、`max_stops` 中扣除实际耗时与一站。
+- 已约好的站保留在续走路线中，`reserved_kept` 列出真正留下的站；补往 `essential` 街区的时间不够时，`essential` 优先，约站被挤出（同时出现在 `ROUTE_BUDGET_OR_DUPLICATE_BLOCK` 或 `POSTING_DEADLINE_UNREACHABLE`）。
+- 已经贴过、后来才封栏的站仍算已贴并保街区覆盖；原路线里未贴、查询途中封栏的站不会进入续走路线。
+- 剩余预算放不下下一站时，`steps` 留空，`missing_neighborhoods` 列出未补上的必达街区。
+- 兑换成功的 `outcome` 事件与仍在有效期内的 `reservation` 事件也按已贴、已约处理，不必重复申报。
 
 ## 写入和发布
 

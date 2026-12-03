@@ -134,6 +134,35 @@ class Principal:
         return self.role == 'operator' or self.role in audience or 'all' in audience
 
 
+POSTED_FACTS = ('posted', 'posted_stops', 'completed', 'completed_stops')
+RESERVED_FACTS = ('reserved', 'reserved_stops', 'booked', 'booked_stops')
+
+
+def named_boards(values, *names, field='board'):
+    """Board identifiers under any accepted spelling; duplicates collapse."""
+    if not names:
+        return ()
+    found = {}
+    for name in names:
+        supplied = values.get(name, [])
+        for part in supplied if isinstance(supplied, list) else [supplied]:
+            if part:
+                found[text(part, name, 96)] = True
+    return tuple(found)
+
+
+def posted_boards(values):
+    return named_boards(values, *POSTED_FACTS)
+
+
+def reserved_boards(values):
+    return named_boards(values, *RESERVED_FACTS)
+
+
+def continued_boards(values):
+    return named_boards(values, *POSTED_FACTS, *RESERVED_FACTS)
+
+
 @dataclass(frozen=True)
 class RequestFrame:
     actor: Principal

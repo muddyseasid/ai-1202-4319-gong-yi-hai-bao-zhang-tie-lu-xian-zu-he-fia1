@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Mapping
 
-from ..primitives import Problem, integer, real, text, words
+from ..primitives import POSTED_FACTS, RESERVED_FACTS, Problem, integer, posted_boards, real, reserved_boards, text, words
 
 
 @dataclass(frozen=True)
@@ -31,18 +31,22 @@ class PosterIntent:
     max_minutes: int
     max_stops: int
     essential: tuple[str, ...]
+    posted: tuple[str, ...] = ()
+    reserved: tuple[str, ...] = ()
 
     @classmethod
     def read(cls, values):
-        supported = {'authorization', 'essential', 'fit_cm', 'locale', 'max_minutes', 'max_stops'}
+        supported = {'authorization', 'essential', 'fit_cm', 'locale', 'max_minutes', 'max_stops',
+                     *POSTED_FACTS, *RESERVED_FACTS}
         unknown = sorted(values.keys() - supported)
         if unknown:
             raise Problem('UNKNOWN_QUERY_FACT', unknown[0])
-        parsed = cls(
+        return cls(
             fit_cm=integer(values.get('fit_cm'), 'fit_cm', 1, 400),
             authorization=text(values.get('authorization'), 'authorization'),
             max_minutes=integer(values.get('max_minutes'), 'max_minutes', 1, 240),
             max_stops=integer(values.get('max_stops'), 'max_stops', 1, 10),
             essential=words(values.get('essential'), 'essential'),
+            posted=posted_boards(values),
+            reserved=reserved_boards(values),
         )
-        return parsed

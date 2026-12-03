@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 @dataclass(frozen=True)
@@ -8,6 +8,7 @@ class Hit:
     routes: tuple[str, ...]
     overlap: tuple[str, ...]
     edition: int
+    carried: bool = False
 
 
 @dataclass(frozen=True)
@@ -17,6 +18,7 @@ class Retrieval:
     hits: tuple[Hit, ...]
     pool_size: int
     route_counts: dict
+    roster: dict = field(default_factory=dict)
 
 
 def visible_listing(row, actor, instant, signal):

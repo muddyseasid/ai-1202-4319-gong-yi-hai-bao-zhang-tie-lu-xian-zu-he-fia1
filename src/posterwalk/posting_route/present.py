@@ -47,33 +47,48 @@ def render(frame, terms, retrieval, policy):
     if terms.edition != policy.edition or retrieval.edition != terms.edition:
         raise Problem('RECEIPT_VERSION_MISMATCH', status=409)
     entries, reasons, metrics = compile_result(frame, terms, retrieval, policy)
+    continuation = policy.review['posting_authority']['continuation']
     receipt = {'status':'matched' if entries else 'insufficient_evidence', 'operation':'plan-walk',
                'rows':entries, 'metrics':metrics, 'filters':dict(sorted(reasons.items())),
                'query':{'effective':terms.changed,'follows_context':terms.carried,
                         'changes':[asdict(span) for span in terms.rewrites]},
                'business_checks':policy.review,'retrieval_paths':retrieval.route_counts, 'versions':{'terms':terms.edition,'index':retrieval.edition,
                    'policy':policy.edition,'receipt':policy.edition},
-               'business_result':operational_view(entries,reasons,terms), 'posting_itinerary': posting_itinerary(entries,metrics)}
+               'business_result':operational_view(entries,reasons,continuation),
+               'posting_itinerary': posting_itinerary(entries,metrics,continuation)}
     return Receipt(policy.edition, terms.stamp, policy.signal_head, frame.request, receipt)
 
 
-def operational_view(rows, suppressed, query):
-    steps, elapsed = [], 0
+def operational_view(rows, suppressed, continuation):
+    steps, elapsed = [], continuation['already_posted_minutes']
     for place in rows:
         plan = place['details']
-        minutes = plan['cumulative_minutes']-elapsed
+        minutes = plan.get('stop_minutes')
+        if minutes is None:
+            minutes = plan['cumulative_minutes']-elapsed
         elapsed = plan['cumulative_minutes']
         steps.append({'board':place['key'],'minutes':minutes,'stop':plan['sequence']})
     return {'steps':steps,'total_minutes':elapsed,
-            'missing_neighborhoods':rows[-1]['details']['essential_missing'] if rows else None}
+            'missing_neighborhoods':continuation['essential_missing'],
+            'already_posted':continuation['already_posted'],
+            'covered_by_posted':continuation['covered_by_posted'],
+            'reserved_kept':continuation['reserved_kept']}
 
 
-def posting_itinerary(rows, stat):
+def posting_itinerary(rows, stat, continuation=None):
+    continuation = continuation or {}
     issued = tuple(row for row in rows if row['revision'] > 0)
-    minutes_for_whole_route = max((line['details']['cumulative_minutes'] for line in issued if line['details'].get('cumulative_minutes') is not None),default=None)
+    reported = [line['details']['cumulative_minutes'] for line in issued
+                if line['details'].get('cumulative_minutes') is not None]
+    if continuation.get('already_posted_minutes'):
+        reported.append(continuation['already_posted_minutes'])
+    minutes_for_whole_route = max(reported, default=None)
     scoped = {}
     for delivered in issued:
         bucket = delivered['group']
         row = {'record':delivered['key'], 'revision':delivered['revision'], 'reason':delivered['reason']}
         scoped.setdefault(bucket,[]).append(row)
-    return {'minutes_for_whole_route':minutes_for_whole_route,'issued_by_group':scoped,'omitted_candidates':stat['eligible']-stat['rendered']}
+    return {'minutes_for_whole_route':minutes_for_whole_route,'issued_by_group':scoped,
+            'already_posted':continuation.get('already_posted', []),
+            'covered_by_posted':continuation.get('covered_by_posted', []),
+            'omitted_candidates':stat['eligible']-stat['rendered']}

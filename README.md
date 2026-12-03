@@ -4,6 +4,8 @@
 
 社区宣传栏协调员处理社区公益海报张贴计划单，服务给出在步行预算内覆盖不同街区的张贴路线。适用记录、词典及运营事件存放在本地 SQLite 文件中。查询响应包含对象修订号与处置原因。
 
+小队贴过若干站后，仍从同一入口查询续走路线：`facts` 里的 `posted_stops` 申报已贴栏、`reserved_stops` 申报已约好栏，返回的 `business_result.steps` 可直接派发。已贴站不再派发但保留街区覆盖，约站尽量保留、必达街区优先，剩余预算不足时留空。
+
 ## 运行与核对
 
 ```bash
@@ -11,7 +13,7 @@ PYTHONPATH=src python3 -m posterwalk demo
 python3 -m unittest
 ```
 
-`demo` 使用临时台账，输出 `normal`、`degraded`、`updated` 与 `restored` 四个阶段。`initial_import.quarantine` 给出异常行号。`versions` 对应本次使用的词典、索引和业务裁决版号。`business_result` 是社区宣传栏协调员需要读取的结果。
+`demo` 使用临时台账，输出 `normal`、`continuation`、`degraded`、`updated` 与 `restored` 五个阶段。`initial_import.quarantine` 给出异常行号。`versions` 对应本次使用的词典、索引和业务裁决版号。`business_result` 是社区宣传栏协调员需要读取的结果，`continuation` 阶段展示已贴站与续走路线的衔接。
 
 ## 常用命令
 

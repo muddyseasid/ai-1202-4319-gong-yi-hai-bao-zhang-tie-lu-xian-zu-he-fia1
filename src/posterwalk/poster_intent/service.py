@@ -1,6 +1,6 @@
 from .contracts import SearchTerms
 from .rewrite import expand, extract_focus, signed_terms
-from ..primitives import Problem, key
+from ..primitives import Problem, continued_boards, key
 
 
 ELLIPSIS = ('','呢','那这个呢','还有呢','同前','同一项','what about it')
@@ -27,4 +27,5 @@ def prepare(frame, edition, previous=None):
     default = options.get('locale','any')
     rendered, hits = expand(stripped,edition.aliases,key(default,'locale'),frame.at)
     groups = signed_terms(rendered)
-    return SearchTerms(edition.number,edition.stamp,shown,rendered,*groups,hits,restored is not None,options)
+    return SearchTerms(edition.number,edition.stamp,shown,rendered,*groups,hits,restored is not None,options,
+                       continued_boards(options))
